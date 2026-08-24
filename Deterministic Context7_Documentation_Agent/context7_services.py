@@ -13,7 +13,7 @@ class Context7Services:
         self.resolve_tool = None
         self.query_tool = None
 
-    async def start(self):
+    async def __aenter__(self):
         """Start one presistence MCP session 
         and load the contex7 tools"""
         self.session_context = self.client.session(
@@ -34,7 +34,22 @@ class Context7Services:
 
         print("✅ Context7 MCP session started")
         print("✅ Context7 tools loaded")
+        return self
 
+    async def __aexit__(self,exc_type, exc_value, traceback):
+        """Close the persistent MCP session gracefully."""
+        if self.session_context is not None:
+            try:
+                await self.session_context.__aexit__(
+                    exc_type, exc_value, traceback
+                )
+            finally:
+                self.session_context = None
+                self.session = None
+                self.resolve_tool = None
+                self.query_tool = None
+
+            print("🛑 Context7 MCP session closed")
 
     def _find_tool(self, tools, name):
         """
@@ -77,26 +92,3 @@ class Context7Services:
             "libraryId": library_id,
             "query": query
         })
-
-    
-
-    async def stop(self):
-        """
-        Close the persistent MCP session gracefully.
-        """
-
-        if self.session_context is not None:
-            try:
-                await self.session_context.__aexit__(
-                    None,
-                    None,
-                    None
-                )
-            finally:
-                self.session_context = None
-                self.session = None
-                self.resolve_tool = None
-                self.query_tool = None
-
-        print("🛑 Context7 MCP session closed")
-    
